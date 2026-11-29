@@ -1,6 +1,6 @@
 cask "pwrsnap" do
-  version "1.4.2"
-  sha256 "e249917d2d5f1bf0a65aa0cdb45c3c8ff26a1d4d6b4ae4a21a64367825afd06b"
+  version "1.4.4"
+  sha256 "d5d016daf20a942d7ada6e8b3338ee0d2531d019b86025db8a542354e6b57705"
 
   # No `verified:` — Homebrew deprecated the parameter (it is now an explicit
   # no-op in `Cask::DSL#url`, and `audit_unnecessary_verified` fails the audit
