@@ -12,9 +12,10 @@ spec.loader.exec_module(sync)
 
 
 class SyncCaskTests(unittest.TestCase):
-    def release(self, token):
+    def release(self, token, arches=None):
         app = sync.APPS[token]
-        arches = ["universal"] if token == "pwrsnap" else ["arm64", "universal"]
+        if arches is None:
+            arches = ["universal"] if token == "pwrsnap" else ["arm64", "universal"]
         return dict(tag_name="v9.0.0", draft=False, prerelease=False, assets=[
             dict(name=f"{app}-9.0.0-{arch}.dmg", id=i, size=10,
                  digest="sha256:" + str(i + 1) * 64,
@@ -32,6 +33,38 @@ class SyncCaskTests(unittest.TestCase):
                 self.assertEqual(len(candidate["assets"]), 1 if token == "pwrsnap" else 2)
                 for asset in candidate["assets"]:
                     self.assertIn(asset["digest"][7:], candidate["cask"])
+
+    def test_pwragent_resolves_both_layouts_from_either_cask_architecture(self):
+        current = (ROOT / "Casks/pwragent.rb").read_text()
+        for baseline in ("universal", "x64"):
+            baseline_cask = current.replace('intel: "universal"', f'intel: "{baseline}"')
+            for arches, intel in [(["arm64", "universal"], "universal"),
+                                 (["arm64", "x64"], "x64"),
+                                 (["arm64", "universal", "x64"], "x64")]:
+                with self.subTest(baseline=baseline, arches=arches):
+                    release = self.release("pwragent", arches)
+                    candidate = sync.plan("pwragent", baseline_cask, release)
+                    cask = candidate["cask"]
+                    self.assertIn(f'arch arm: "arm64", intel: "{intel}"', cask)
+                    url = next(line.split('"')[1] for line in cask.splitlines() if line.startswith("  url "))
+                    for stanza, arch, asset in zip(("arm:  ", "intel:"), ("arm64", intel), candidate["assets"], strict=True):
+                        expected = release["assets"][arches.index(arch)]
+                        self.assertEqual(asset, expected)
+                        self.assertIn(f'{stanza} "{expected["digest"][7:]}"', cask)
+                        resolved = url.replace("#{version}", "9.0.0").replace("#{arch}", arch)
+                        self.assertEqual(resolved, expected["browser_download_url"])
+
+    def test_pwragent_declared_x64_must_have_valid_unique_metadata(self):
+        current = (ROOT / "Casks/pwragent.rb").read_text()
+        release = self.release("pwragent", ["arm64", "universal", "x64"])
+        for change in [dict(digest=None), dict(browser_download_url="https://example.com/x64.dmg"), dict(size=0)]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "PwrAgent-9.0.0-x64.dmg"):
+                invalid = copy.deepcopy(release)
+                invalid["assets"][-1].update(change)
+                sync.plan("pwragent", current, invalid)
+        release["assets"].append(copy.deepcopy(release["assets"][-1]))
+        with self.assertRaisesRegex(ValueError, "PwrAgent-9.0.0-x64.dmg"):
+            sync.plan("pwragent", current, release)
 
     def test_published_version_skips_asset_inspection(self):
         current = (ROOT / "Casks/pwrsnap.rb").read_text()

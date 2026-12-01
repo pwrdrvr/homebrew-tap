@@ -83,6 +83,21 @@ class BuildArtifactTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), self.payload)
         self.assertTrue(any("status=completed" in call for call in self.calls))
 
+    def test_pwragent_native_artifact_requires_successful_assembly(self):
+        self.pwragent_failed_run()
+        self.jobs[0]["name"] = "Assemble macOS release assets"
+        self.url = self.url.replace("arm64.dmg", "x64.dmg")
+        def download(repo, selected, target):
+            self.assertEqual(selected["name"], "desktop-release-artifacts")
+            with zipfile.ZipFile(target, "w") as bundle:
+                bundle.writestr("PwrAgent-1.3.13-x64.dmg", self.payload)
+        self.assertEqual(artifact.acquire(self.url, self.sha, len(self.payload), self.target,
+                                          self.read, download), "build-artifact")
+        self.target.unlink()
+        self.jobs[0]["conclusion"] = "failure"
+        with self.assertRaisesRegex(ValueError, "fallback is prohibited"):
+            artifact.acquire(self.url, self.sha, len(self.payload), self.target, self.read, download)
+
     def test_failed_run_requires_successful_producer_and_publication(self):
         self.pwragent_failed_run()
         for name in ["Sign, notarize, package macOS", "Publish release assets"]:

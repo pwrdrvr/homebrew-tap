@@ -46,7 +46,10 @@ def version(cask):
 def assets_for(token, release):
     app = APPS[token]
     target = release["tag_name"][1:]
-    arches = ["universal"] if token == "pwrsnap" else ["arm64", "universal"]
+    intel = "universal"
+    if token == "pwragent" and any(asset["name"] == f"{app}-{target}-x64.dmg" for asset in release["assets"]):
+        intel = "x64"
+    arches = [intel] if token == "pwrsnap" else ["arm64", intel]
     assets = []
     for arch in arches:
         name = f"{app}-{target}-{arch}.dmg"
@@ -83,6 +86,12 @@ def plan(token, current, release, requested=""):
         cask, count = re.subn(r'^  sha256 arm:   "[a-f0-9]{64}",\n         intel: "[a-f0-9]{64}"$', replacement, cask, flags=re.M)
     if count != 1:
         raise ValueError("Unexpected checksum stanza")
+    if token == "pwragent":
+        intel = assets[1]["name"].rsplit("-", 1)[1].removesuffix(".dmg")
+        cask, count = re.subn(r'^  arch arm: "arm64", intel: "(?:universal|x64)"$',
+                              f'  arch arm: "arm64", intel: "{intel}"', cask, flags=re.M)
+        if count != 1:
+            raise ValueError("Unexpected PwrAgent architecture stanza")
     result.update(assets=assets, cask=cask)
     return result
 
@@ -133,7 +142,7 @@ def main():
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                 output.write(f"changed={str(candidate['changed']).lower()}\nversion={candidate['version']}\nprevious={candidate['previous']}\n")
                 for asset in candidate["assets"]:
-                    arch = re.search(r"-(arm64|universal)\.dmg$", asset["name"])[1]
+                    arch = asset["name"].rsplit("-", 1)[1].removesuffix(".dmg")
                     output.write(f"{arch}_url={asset['browser_download_url']}\n{arch}_sha256={asset['digest'][7:]}\n{arch}_size={asset['size']}\n")
         report = f"{args.token}: {candidate['previous']} -> {candidate['version']}; changed={candidate['changed']}"
     else:

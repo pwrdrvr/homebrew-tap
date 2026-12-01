@@ -44,7 +44,7 @@ jobs:
           version: ${{ steps.plan.outputs.version }}
           architecture: arm64
       - name: Restore verified universal build artifact
-        if: steps.plan.outputs.changed == 'true'
+        if: steps.plan.outputs.changed == 'true' && steps.plan.outputs.universal_url != ''
         uses: ./.github/actions/cache-installer
         with:
           url: ${{ steps.plan.outputs.universal_url }}
@@ -52,6 +52,15 @@ jobs:
           size: ${{ steps.plan.outputs.universal_size }}
           version: ${{ steps.plan.outputs.version }}
           architecture: universal
+      - name: Restore verified x64 build artifact
+        if: steps.plan.outputs.changed == 'true' && steps.plan.outputs.x64_url != ''
+        uses: ./.github/actions/cache-installer
+        with:
+          url: ${{ steps.plan.outputs.x64_url }}
+          sha256: ${{ steps.plan.outputs.x64_sha256 }}
+          size: ${{ steps.plan.outputs.x64_size }}
+          version: ${{ steps.plan.outputs.version }}
+          architecture: x64
       - name: Reuse successful native validation
         id: validation
         if: steps.plan.outputs.changed == 'true'
@@ -109,7 +118,8 @@ jobs:
         env:
           PREVIOUS: ${{ needs.prepare.outputs.previous }}
         run: |
-          export MINIMUM_OS="$(jq -r .minimum_os distribution/sync.json)"
+          MINIMUM_OS="$(jq -er .minimum_os distribution/sync.json)"
+          export MINIMUM_OS
           bash scripts/verify-cask.sh "$CASK" "distribution/Casks/$CASK.rb" "$PREVIOUS"
       - name: Record successful native validation
         env:

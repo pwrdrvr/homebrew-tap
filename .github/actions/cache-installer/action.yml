@@ -14,7 +14,7 @@ inputs:
     description: Release version
     default: ''
   architecture:
-    description: Installer architecture, arm64 or universal
+    description: Installer architecture (arm64, x64, or universal)
     default: ''
   size:
     description: Expected release size

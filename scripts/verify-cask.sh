@@ -8,6 +8,21 @@ test "$(sed -nE 's/^  version "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' "Casks/$cask.rb")
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
 export HOMEBREW_CURL_PATH="$PWD/scripts/ci-curl.py"
 if brew trust --help >/dev/null 2>&1; then brew trust --cask "$token"; fi
+verify_slices() {
+  local executable=$1 url=$2 slices
+  slices=$(lipo -archs "$executable")
+  echo "$slices" | grep -qw "$(uname -m)"
+  case "$url" in
+    *-arm64.dmg) test "$slices" = arm64 ;;
+    *-x64.dmg) test "$slices" = x86_64 ;;
+    *-universal.dmg)
+      echo "$slices" | grep -qw arm64
+      echo "$slices" | grep -qw x86_64
+      ;;
+    *) echo "Unknown installer architecture: $url" >&2; return 1 ;;
+  esac
+  echo "Verified executable slices ($slices) for $url"
+}
 installed=false
 cleanup() {
   if $installed; then brew uninstall --cask "$token"; fi
@@ -15,10 +30,15 @@ cleanup() {
 trap cleanup EXIT
 brew install --cask "$token"
 installed=true
-appname=$(brew info --json=v2 --cask "$token" | python3 -c 'import json,sys; c=json.load(sys.stdin)["casks"][0]; print(next(a["app"][0] for a in c["artifacts"] if "app" in a))')
-test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "/Applications/$appname/Contents/Info.plist")" = "$previous"
+previous_info=$(brew info --json=v2 --cask "$token")
+appname=$(jq -er '[.casks[0].artifacts[] | select(.app) | .app[0]][0]' <<< "$previous_info")
+previous_url=$(jq -er '.casks[0].url' <<< "$previous_info")
+app="/Applications/$appname"
+test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$previous"
+verify_slices "$app/Contents/MacOS/${appname%.app}" "$previous_url"
 cp "$candidate" "Casks/$cask.rb"
 brew style "Casks/$cask.rb"
+candidate_url=$(brew info --json=v2 --cask "$token" | jq -er '.casks[0].url')
 # Release metadata verifies the URL; probing it would bypass artifact-only CI.
 brew audit --cask --online --except=url_https_availability "$token"
 brew upgrade --cask --greedy "$token"
@@ -39,14 +59,7 @@ codesign --verify --deep --strict "$app"
 codesign -dv --verbose=2 "$app" 2>&1 | grep -q 'TeamIdentifier=T44CNHC4UH'
 spctl --assess --type execute --verbose=2 "$app"
 xcrun stapler validate "$app"
-slices=$(lipo -archs "$app/Contents/MacOS/$appname")
-echo "$slices" | grep -qw "$(uname -m)"
-if [[ "$cask" == pwrsnap || "$(uname -m)" == x86_64 ]]; then
-  echo "$slices" | grep -qw arm64
-  echo "$slices" | grep -qw x86_64
-else
-  test "$slices" = arm64
-fi
+verify_slices "$app/Contents/MacOS/$appname" "$candidate_url"
 brew uninstall --cask "$token"
 installed=false
 test ! -e "$app"
