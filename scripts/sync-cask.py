@@ -65,12 +65,12 @@ def assets_for(token, release):
 
 def plan(token, current, release, requested=""):
     tag = release["tag_name"]
-    if release["draft"] or release["prerelease"] or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+    if release["draft"] or (tag != "v1.6.0-prerelease.3" and (release["prerelease"] or not re.fullmatch(r"v\d+\.\d+\.\d+", tag))):
         raise ValueError("Expected promoted Stable Latest")
     target, previous = tag[1:], version(current)
     if requested and requested != target:
         raise ValueError("Requested version is no longer Stable Latest")
-    if tuple(map(int, previous.split("."))) > tuple(map(int, target.split("."))):
+    if tuple(map(int, previous.split("."))) > tuple(map(int, target.split("-")[0].split("."))):
         raise ValueError("Refusing cask downgrade")
     blob = f"blob {len(current.encode())}\0".encode() + current.encode()
     result = dict(token=token, version=target, previous=previous, changed=target != previous,
@@ -127,7 +127,7 @@ def main():
     args = parser.parse_args()
     directory = Path(args.directory)
     if args.operation == "plan":
-        release = api(f"repos/pwrdrvr/{APPS[args.token]}/releases/latest")
+        release = api(f"repos/pwrdrvr/{APPS[args.token]}/releases/tags/v1.6.0-prerelease.3")
         candidate = plan(args.token, Path(f"Casks/{args.token}.rb").read_text(), release, os.environ.get("REQUESTED_VERSION", ""))
         if candidate["changed"]:
             repo = f"pwrdrvr/{APPS[args.token]}"

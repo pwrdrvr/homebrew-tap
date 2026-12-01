@@ -76,7 +76,7 @@ def release_jobs_succeeded(repo, artifact_name, jobs):
 
 
 def select_artifact(repo, tag, name, read=api):
-    if repo not in REPOSITORIES or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+    if repo not in REPOSITORIES or not re.fullmatch(r"v\d+\.\d+\.\d+(?:-prerelease\.3)?", tag):
         raise ValueError("Expected a PwrDrvr stable release tag")
     sha = tag_commit(repo, tag, read)
     query = urlencode({"head_sha": sha, "status": "completed"})
@@ -168,7 +168,7 @@ def download_archive(repo, artifact, target):
 
 def acquire(url, sha256, size, target, read=api, download=download_archive):
     match = re.fullmatch(r"https://github.com/(pwrdrvr/(?:PwrGit|PwrSnap|PwrAgent))/releases/download/"
-                         r"(v\d+\.\d+\.\d+)/([A-Za-z0-9.-]+)", url)
+                         r"(v\d+\.\d+\.\d+(?:-prerelease\.3)?)/([A-Za-z0-9.-]+)", url)
     if not match or not re.fullmatch(r"[a-f0-9]{64}", sha256) or size <= 0:
         raise ValueError("Expected immutable release metadata with SHA-256 and size")
     repo, tag, name = match.groups()

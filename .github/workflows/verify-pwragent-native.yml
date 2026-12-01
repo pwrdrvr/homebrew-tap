@@ -1,0 +1,14 @@
+name: Verify PwrAgent native prerelease
+on:
+  push:
+    branches: [verify/pwragent-native-intel-prerelease]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    uses: ./.github/workflows/sync.yml
+    with:
+      cask: pwragent
+      version: 1.6.0-prerelease.3
+    secrets: inherit

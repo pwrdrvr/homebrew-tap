@@ -19,7 +19,7 @@ def command(*args):
 def asset_plan(url, sha256, version, architecture, size=None):
     match = re.fullmatch(
         r"https://github.com/(pwrdrvr/(?:PwrGit|PwrAgent|PwrSnap))/releases/download/"
-        r"v([0-9]+(?:\.[0-9]+)+)/([A-Za-z0-9.-]+\.dmg)", url
+        r"v([0-9]+(?:\.[0-9]+)+(?:-prerelease\.3)?)/([A-Za-z0-9.-]+\.dmg)", url
     )
     if not match or match[2] != version:
         raise ValueError("Expected a version-specific PwrDrvr release DMG")

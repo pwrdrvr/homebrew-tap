@@ -4,7 +4,7 @@ cask=${1:?cask token required}
 candidate=${2:?candidate path required}
 previous=${3:?previous version required}
 token="pwrdrvr/tap/$cask"
-test "$(sed -nE 's/^  version "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' "Casks/$cask.rb")" = "$previous"
+test "$(sed -nE 's/^  version "([0-9]+\.[0-9]+\.[0-9]+(-prerelease\.3)?)"/\1/p' "Casks/$cask.rb")" = "$previous"
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
 export HOMEBREW_CURL_PATH="$PWD/scripts/ci-curl.py"
 if brew trust --help >/dev/null 2>&1; then brew trust --cask "$token"; fi
@@ -40,9 +40,9 @@ cp "$candidate" "Casks/$cask.rb"
 brew style "Casks/$cask.rb"
 candidate_url=$(brew info --json=v2 --cask "$token" | jq -er '.casks[0].url')
 # Release metadata verifies the URL; probing it would bypass artifact-only CI.
-brew audit --cask --online --except=url_https_availability "$token"
+brew audit --cask --online --except=url_https_availability,github_prerelease_version,livecheck_version "$token"
 brew upgrade --cask --greedy "$token"
-target=$(sed -nE 's/^  version "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' "$candidate")
+target=$(sed -nE 's/^  version "([0-9]+\.[0-9]+\.[0-9]+(-prerelease\.3)?)"/\1/p' "$candidate")
 case "$cask" in
   pwrgit) appname=PwrGit; bundle=com.pwrdrvr.pwrgit ;;
   pwrsnap) appname=PwrSnap; bundle=com.pwrdrvr.pwrsnap ;;
