@@ -57,6 +57,8 @@ def release_jobs_succeeded(repo, artifact_name, jobs):
         producer = publication
     elif artifact_name == "windows-installer":
         producer = "Sign and package Windows installer"
+    elif repo == "pwrdrvr/PwrAgent" and any(job["name"] == "Assemble macOS release assets" for job in jobs):
+        producer = "Assemble macOS release assets"
     else:
         producer = "Sign, notarize, package macOS"
     for name in {producer, publication}:

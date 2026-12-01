@@ -25,7 +25,7 @@ def asset_plan(url, sha256, version, architecture, size=None):
         raise ValueError("Expected a version-specific PwrDrvr release DMG")
     if not re.fullmatch(r"[a-f0-9]{64}", sha256):
         raise ValueError("Expected a SHA-256 checksum")
-    if architecture not in {"arm64", "universal"}:
+    if architecture not in {"arm64", "universal", "x64"}:
         raise ValueError("Expected an installer architecture")
     if not match[3].endswith(f"-{version}-{architecture}.dmg"):
         raise ValueError("Asset version/architecture does not match its URL")
@@ -51,7 +51,7 @@ def release_asset(url, api=command):
 def brew_plan(token, api=command):
     cask = json.loads(api("brew", "info", "--json=v2", "--cask", token))["casks"][0]
     url, sha, version = cask["url"], cask["sha256"], cask["version"]
-    arch = re.search(r"-(arm64|universal)\.dmg$", url).group(1)
+    arch = url.rsplit("-", 1)[-1].removesuffix(".dmg")
     plan = asset_plan(url, sha, version, arch)
     asset = release_asset(url, api)
     if asset["digest"] != f"sha256:{sha}":

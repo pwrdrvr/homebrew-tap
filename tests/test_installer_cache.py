@@ -80,3 +80,18 @@ class InstallerCacheTests(unittest.TestCase):
             return value.replace(self.sha, "f" * 64) if args[0] == "gh" else value
         with self.assertRaisesRegex(ValueError, "differs from the live release"):
             cache.brew_plan("pwrdrvr/tap/pwrgit", mismatched_api)
+
+    def test_homebrew_resolves_pwragent_x64_and_legacy_universal(self):
+        for arch in ("x64", "universal"):
+            with self.subTest(arch=arch):
+                name = f"PwrAgent-1.6.0-{arch}.dmg"
+                url = f"https://github.com/pwrdrvr/PwrAgent/releases/download/v1.6.0/{name}"
+                def api(*args):
+                    if args[0] == "brew":
+                        return json.dumps({"casks": [dict(url=url, sha256=self.sha, version="1.6.0")]})
+                    self.assertEqual(args, ("gh", "api", "repos/pwrdrvr/PwrAgent/releases/tags/v1.6.0"))
+                    return json.dumps({"assets": [dict(name=name, browser_download_url=url,
+                                                        digest=f"sha256:{self.sha}", size=len(self.payload))]})
+                plan = cache.brew_plan("pwrdrvr/tap/pwragent", api)
+                self.assertEqual((plan["architecture"], plan["url"], plan["sha256"]), (arch, url, self.sha))
+                self.assertIn(f"-1.6.0-{arch}-", plan["key"])

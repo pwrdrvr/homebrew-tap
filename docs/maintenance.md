@@ -41,8 +41,10 @@ immutable no-ops even when caches expire or validation code changes.
 The updater reads the tagged release's minimum macOS requirement. Native checks
 cover the prior published installation, upgrade, fresh candidate installation,
 app identity/version/minimum OS, architecture, Developer ID, Gatekeeper, stapled
-notarization, and uninstall. PwrGit/PwrAgent use arm64 on Apple Silicon and
-universal on Intel; PwrSnap preserves its universal cask. Uninstall preserves
+notarization, and uninstall. PwrAgent uses arm64 on Apple Silicon and prefers
+the versioned x64 DMG on Intel when the release declares it. Older PwrAgent
+releases and PwrGit use arm64 on Apple Silicon and Universal on Intel. PwrSnap
+uses Universal on both. Uninstall preserves
 user data, and PwrSnap's existing explicit zap list remains unchanged.
 
 Publication rechecks Stable Latest, installer identity, the tag commit and the

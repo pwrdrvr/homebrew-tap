@@ -49,7 +49,7 @@ def release_identity(cask, release):
         raise ValueError("Release does not match the cask version")
     # Include the versioned DMGs, never aliases or mutable download counters.
     # A replacement changes this identity even when the version stays the same.
-    assets = [a for a in release["assets"] if re.fullmatch(rf"[^/]+-{re.escape(tag)}-(arm64|universal)\.dmg", a["name"])]
+    assets = [a for a in release["assets"] if re.fullmatch(rf"[^/]+-{re.escape(tag)}-(arm64|universal|x64)\.dmg", a["name"])]
     if not assets:
         raise ValueError("No versioned release installers")
     return [{k: a[k] for k in ["name", "id", "updated_at", "digest", "size", "browser_download_url"]}

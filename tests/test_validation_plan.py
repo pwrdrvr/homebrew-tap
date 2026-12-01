@@ -68,6 +68,17 @@ class ValidationGuardTests(unittest.TestCase):
         release["assets"][0]["download_count"] += 1000
         self.assertEqual(self.matrix(release=release)[0]["include"], [])
 
+    def test_native_only_release_includes_x64_in_validation_identity(self):
+        universal = self.release["assets"][0]
+        native = [dict(universal, name=universal["name"].replace("universal", arch),
+                       browser_download_url=universal["browser_download_url"].replace("universal", arch))
+                  for arch in ("arm64", "x64")]
+        self.release["assets"] = native
+        self.warm()
+        self.assertEqual(self.matrix()[0]["include"], [])
+        native[1]["digest"] = "sha256:" + "b" * 64
+        self.assertEqual(len(self.matrix()[0]["include"]), 6)
+
     def test_pr_records_cannot_skip_main_or_sibling_validation(self):
         self.warm()
         for record in self.caches:
