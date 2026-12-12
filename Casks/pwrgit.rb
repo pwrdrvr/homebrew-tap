@@ -1,9 +1,9 @@
 cask "pwrgit" do
   arch arm: "arm64", intel: "universal"
 
-  version "0.73.0"
-  sha256 arm:   "68d142f8a3abbbe89fcb797e3799a7353b5465a644d5e14a8a88690c6030fd5a",
-         intel: "e67bd3c8ca703b85886eff6649f259410ada0f11fcd7829d75147d84096669b9"
+  version "0.75.1"
+  sha256 arm:   "6be9fb48a5368d60b0486dfb48eaf2c628d80443b3f362db925e52df9fdd425b",
+         intel: "30a1afbd45affc1af547b76ec37b064badc736d67808188c12ca0d51da8481b9"
 
   url "https://github.com/pwrdrvr/PwrGit/releases/download/v#{version}/PwrGit-#{version}-#{arch}.dmg"
   name "PwrGit"
