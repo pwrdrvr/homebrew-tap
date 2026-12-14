@@ -3,9 +3,9 @@
 cask "pwragent" do
   arch arm: "arm64", intel: "x64"
 
-  version "1.6.18"
-  sha256 arm:   "99434e7dea6eeed3d51786079c36bf95684140304ed963164039a82e04b53dc3",
-         intel: "8f107903d7ca14ce3e740083a9a1fcbc93058cfa848ab9976d791678f1df93f5"
+  version "1.6.21"
+  sha256 arm:   "bd565d10bb3ad1a44974e8adaf1c43e90c52266989c3c4b9d19adc039caf27ce",
+         intel: "478ffb4c8a8719dc4efe9ead4b9896cafda2a7525022ba9a334e499a669a6186"
 
   url "https://github.com/pwrdrvr/PwrAgent/releases/download/v#{version}/PwrAgent-#{version}-#{arch}.dmg"
   name "PwrAgent"
